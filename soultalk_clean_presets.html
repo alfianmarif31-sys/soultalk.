@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="id" class="dark h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoulTalk - AI Roleplay & Companion Platform</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#030712',
+                        darkCard: '#111827',
+                        darkHover: '#1f2937',
+                        darkBorder: '#374151',
+                        accent: '#2563eb',
+                        accentHover: '#1d4ed8',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Marked.js for Markdown Parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #030712; color: #f3f4f6; }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #030712; }
+        ::-webkit-scrollbar-thumb { background: #1f293d; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+        .avatar-img { object-fit: cover; object-position: center; }
+
+        /* Chat Markdown & Action Formatting - Character.ai Style */
+        .chat-content { color: #ffffff; font-size: 0.9375rem; line-height: 1.6; }
+        .chat-content p { margin-bottom: 0.75rem; color: #ffffff; }
+        .chat-content p:last-child { margin-bottom: 0; }
+        .chat-content em { font-style: italic; font-family: inherit; color: #e5e7eb; display: block; margin: 0.4rem 0; line-height: 1.65; letter-spacing: 0.01em; }
+        .chat-content strong { color: #ffffff; font-weight: 600; }
+        .chat-content blockquote { border-left: 3px solid #3b82f6; padding-left: 0.75rem; color: #e5e7eb; margin: 0.5rem 0; }
+    </style>
+</head>
+<body class="bg-darkBg text-gray-100 h-full flex overflow-hidden">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/70 z-30 hidden md:hidden"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-72 bg-darkCard border-r border-darkBorder/60 flex flex-col transition-transform duration-300 transform -translate-x-full md:translate-x-0">
+        <!-- Logo -->
+        <div class="p-4 border-b border-darkBorder/60 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="showExploreHub()">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-500 flex items-center justify-center font-bold text-xl shadow-lg shadow-blue-500/20">
+                    ✨
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight bg-gradient-to-r from-white via-gray-100 to-gray-300 bg-clip-text text-transparent">SoulTalk</h1>
+                    <span class="text-[11px] text-sky-400 font-medium tracking-wide">Roleplay & Persona Engine</span>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" class="text-gray-400 hover:text-white p-1 md:hidden">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Create & Explore Buttons -->
+        <div class="p-3 border-b border-darkBorder/60 flex flex-col gap-2">
+            <button onclick="openCreateModal()" class="w-full bg-accent hover:bg-accentHover text-white py-2.5 px-4 rounded-xl font-medium flex items-center justify-center gap-2 transition shadow-lg shadow-blue-500/20 active:scale-[0.98]">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span id="ui-btn-create">Create Character</span>
+            </button>
+            <button onclick="showExploreHub()" class="w-full bg-darkHover hover:bg-darkBorder text-gray-300 hover:text-white py-2 px-4 rounded-xl text-sm font-medium flex items-center gap-2 transition">
+                <i data-lucide="compass" class="w-4 h-4 text-sky-400"></i>
+                <span id="ui-btn-explore">Explore Characters</span>
+            </button>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="p-3">
+            <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                <input type="text" id="sidebar-search" oninput="filterSidebarCharacters()" placeholder="Search chats..." class="w-full bg-darkBg text-xs text-gray-200 pl-9 pr-3 py-2 rounded-lg border border-darkBorder focus:outline-none focus:border-accent transition">
+            </div>
+        </div>
+
+        <!-- Character List (Active Chats) -->
+        <div class="flex-1 overflow-y-auto px-2 space-y-1" id="sidebar-character-list">
+            <!-- Rendered Dynamically -->
+        </div>
+
+        <!-- User Profile Quick Bar -->
+        <div onclick="openUserProfileModal()" class="p-3 border-t border-darkBorder flex items-center justify-between cursor-pointer hover:bg-darkHover transition group">
+            <div class="flex items-center gap-2.5 overflow-hidden">
+                <img id="sidebar-user-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80" alt="User" class="w-8 h-8 rounded-full object-cover border border-blue-500/50 shrink-0">
+                <div class="overflow-hidden">
+                    <div id="sidebar-user-name" class="text-xs font-semibold text-gray-200 group-hover:text-sky-300 transition truncate">Guest User</div>
+                    <div id="sidebar-user-handle" class="text-[10px] text-gray-400 truncate">@guest</div>
+                </div>
+            </div>
+            <button title="Edit Profil & Data" class="text-gray-400 group-hover:text-white p-1">
+                <i data-lucide="settings" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-full relative overflow-hidden bg-darkBg">
+        
+        <!-- Mobile Top Navbar -->
+        <header class="md:hidden h-14 bg-darkCard border-b border-darkBorder flex items-center justify-between px-4 z-10">
+            <button onclick="toggleSidebar()" class="text-gray-300 hover:text-white p-1 focus:outline-none">
+                <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+            <div class="font-semibold text-sm text-gray-200 flex items-center gap-2" id="mobile-header-title">
+                <i data-lucide="sparkles" class="w-4 h-4 text-accent"></i> SoulTalk
+            </div>
+            <button onclick="showExploreHub()" class="text-gray-300 hover:text-white p-1">
+                <i data-lucide="compass" class="w-5 h-5"></i>
+            </button>
+        </header>
+
+        <!-- EXPLORE HUB / CHARACTER GRID VIEW -->
+        <div id="view-hub" class="flex-1 overflow-y-auto p-4 md:p-8">
+            <div class="max-w-6xl mx-auto space-y-8">
+                <!-- Welcome Back Header -->
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <p class="text-xs text-gray-400 font-medium mb-1">Welcome back,</p>
+                        <div class="flex items-center gap-3">
+                            <img id="hub-user-avatar" src="" alt="User" class="w-8 h-8 rounded-full object-cover border border-gray-700">
+                            <h2 id="hub-user-name" class="text-2xl font-bold text-white tracking-tight">Guest User</h2>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="relative w-full md:w-80">
+                            <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                            <input type="text" id="discover-search" oninput="searchDiscoverCharacters(this.value)" placeholder="Search" class="w-full bg-[#18181f] text-sm text-gray-200 pl-10 pr-4 py-2.5 rounded-full border border-gray-800 focus:outline-none focus:border-gray-600 transition">
+                        </div>
+                        <button class="p-2.5 bg-[#18181f] hover:bg-gray-800 text-gray-300 rounded-full border border-gray-800 transition">
+                            <i data-lucide="megaphone" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- FOR YOU RECOMMENDATIONS SECTION -->
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-bold text-white tracking-tight flex items-center gap-1 cursor-pointer hover:text-sky-400 transition">
+                            For you <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+                        </h3>
+                    </div>
+
+                    <!-- Recommended Cards Horizontal Carousel -->
+                    <div class="flex gap-4 overflow-x-auto pb-4 scrollbar-thin" id="for-you-grid">
+                        <!-- Dynamically rendered -->
+                    </div>
+                </div>
+
+                <!-- ALL CHARACTERS GRID -->
+                <div class="space-y-4 pt-4 border-t border-darkBorder/60">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h3 class="text-base font-bold text-gray-200">Try these</h3>
+                        <!-- Categories -->
+                        <div class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none" id="category-pills">
+                            <button onclick="filterCategory('All')" class="cat-btn bg-accent text-white px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition shadow-lg shadow-accent/20">All</button>
+                            <button onclick="filterCategory('Featured')" class="cat-btn bg-darkCard hover:bg-darkBorder text-gray-400 hover:text-white px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition">Featured</button>
+                            <button onclick="filterCategory('Sci-Fi')" class="cat-btn bg-darkCard hover:bg-darkBorder text-gray-400 hover:text-white px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition">Sci-Fi</button>
+                            <button onclick="filterCategory('Fantasy')" class="cat-btn bg-darkCard hover:bg-darkBorder text-gray-400 hover:text-white px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition">Fantasy</button>
+                            <button onclick="filterCategory('Helpers')" class="cat-btn bg-darkCard hover:bg-darkBorder text-gray-400 hover:text-white px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition">Helpers</button>
+                            <button onclick="filterCategory('Roleplay')" class="cat-btn bg-darkCard hover:bg-darkBorder text-gray-400 hover:text-white px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition">Roleplay</button>
+                        </div>
+                    </div>
+
+                    <!-- Character Cards Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="character-grid">
+                        <!-- Cards dynamically rendered -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ACTIVE CHAT VIEW -->
+        <div id="view-chat" class="hidden flex-1 flex flex-col h-full relative">
+            <!-- Active Character Top Header -->
+            <div class="h-16 border-b border-darkBorder bg-darkCard/95 backdrop-blur-md px-4 flex items-center justify-between z-10">
+                <div class="flex items-center gap-3 cursor-pointer" onclick="togglePersonaDrawer()">
+                    <img id="chat-avatar" src="" alt="Avatar" class="w-9 h-9 rounded-full object-cover border border-darkBorder shadow-sm">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 id="chat-name" class="font-bold text-gray-100 text-sm leading-tight">Character Name</h3>
+                        </div>
+                        <p id="chat-author" class="text-[11px] text-gray-400">By @SoulTalk</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="togglePersonaDrawer()" title="View Character Details" class="p-2 text-gray-400 hover:text-white hover:bg-darkHover rounded-lg transition">
+                        <i data-lucide="info" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="openResetModal()" title="Restart Chat from Beginning" class="p-2 text-gray-400 hover:text-white hover:bg-darkHover rounded-lg transition">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="showExploreHub()" title="Back to Hub" class="p-2 text-gray-400 hover:text-white hover:bg-darkHover rounded-lg transition">
+                        <i data-lucide="grid" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chat Messages Log -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6 max-w-4xl w-full mx-auto">
+                <!-- Messages dynamic insertion -->
+            </div>
+
+            <!-- Typing Indicator -->
+            <div id="typing-indicator" class="hidden px-6 py-2 text-xs text-gray-400 flex items-center gap-2">
+                <div class="flex space-x-1">
+                    <div class="w-2 h-2 bg-accent rounded-full animate-bounce" style="animation-delay: 0s"></div>
+                    <div class="w-2 h-2 bg-accent rounded-full animate-bounce" style="animation-delay: 0.15s"></div>
+                    <div class="w-2 h-2 bg-accent rounded-full animate-bounce" style="animation-delay: 0.3s"></div>
+                </div>
+                <span id="typing-name" class="font-medium text-gray-300">Character is thinking...</span>
+            </div>
+
+            <!-- Chat Input Footer -->
+            <div class="p-3 md:p-4 border-t border-darkBorder bg-darkCard">
+                <form id="chat-form" onsubmit="handleSendMessage(event)" class="max-w-4xl mx-auto relative flex items-end gap-2 bg-darkBg border border-darkBorder focus-within:border-accent rounded-2xl p-2 transition">
+                    <textarea 
+                        id="chat-input" 
+                        rows="1" 
+                        onkeydown="handleKeyDown(event)"
+                        oninput="autoResizeTextarea(this)"
+                        placeholder="Type a message or roleplay action..." 
+                        class="w-full bg-transparent text-white placeholder-gray-500 text-sm px-3 py-1.5 focus:outline-none resize-none max-h-32 scrollbar-none"></textarea>
+                    <button type="submit" id="send-btn" class="w-9 h-9 rounded-xl bg-accent hover:bg-accentHover text-white flex items-center justify-center shrink-0 transition disabled:opacity-40 disabled:hover:bg-accent">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </form>
+                <div class="text-[10px] text-center text-gray-500 mt-2">
+                    Tip: Use <code class="bg-darkHover text-sky-300 px-1 rounded">*asterisks for actions*</code> to enhance roleplay immersion.
+                </div>
+            </div>
+
+            <!-- Persona Drawer (Slide-out Details) -->
+            <div id="persona-drawer" class="absolute top-16 right-0 bottom-0 w-80 bg-darkCard border-l border-darkBorder shadow-2xl p-5 overflow-y-auto translate-x-full transition-transform duration-300 z-20">
+                <div class="flex items-center justify-between pb-4 border-b border-darkBorder">
+                    <h4 class="font-bold text-sm text-gray-200">Character Persona</h4>
+                    <button onclick="togglePersonaDrawer()" class="text-gray-400 hover:text-white p-1">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div class="mt-4 space-y-4 text-xs">
+                    <div class="text-center">
+                        <img id="drawer-avatar" src="" class="w-24 h-24 rounded-2xl object-cover mx-auto border-2 border-accent/50 shadow-xl mb-3">
+                        <h3 id="drawer-name" class="font-bold text-sm text-white"></h3>
+                        <span id="drawer-category" class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-blue-950 text-sky-300 border border-blue-800 text-[10px]"></span>
+                    </div>
+
+                    <div>
+                        <div class="font-semibold text-gray-400 uppercase tracking-wider text-[10px] mb-1">Tagline</div>
+                        <p id="drawer-tagline" class="text-gray-300 bg-darkBg p-2.5 rounded-lg border border-darkBorder"></p>
+                    </div>
+
+                    <div>
+                        <div class="font-semibold text-gray-400 uppercase tracking-wider text-[10px] mb-1">Personality & Story</div>
+                        <p id="drawer-description" class="text-gray-300 bg-darkBg p-2.5 rounded-lg border border-darkBorder leading-relaxed whitespace-pre-line"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- CREATE CHARACTER MODAL -->
+    <div id="modal-create" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-darkCard border border-darkBorder w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="p-4 border-b border-darkBorder flex items-center justify-between">
+                <h3 class="font-bold text-base text-white flex items-center gap-2">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-sky-400"></i> Create New Character
+                </h3>
+                <button onclick="closeCreateModal()" class="text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <form id="create-character-form" onsubmit="handleCreateCharacter(event)" class="p-5 overflow-y-auto space-y-4 text-xs">
+                <div>
+                    <label class="block text-gray-300 font-medium mb-1">Character Photo (Upload from File)</label>
+                    <input type="file" id="create-avatar-file" accept="image/*" class="w-full bg-darkBg text-gray-300 p-2 rounded-xl border border-darkBorder file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-accent file:text-white cursor-pointer">
+                    <input type="hidden" id="create-avatar-base64">
+                </div>
+
+                <div>
+                    <label class="block text-gray-300 font-medium mb-1">Character Name *</label>
+                    <input type="text" id="create-name" required placeholder="e.g. Maya, Prof. Alex, Cyber-V" class="w-full bg-darkBg text-white px-3 py-2 rounded-xl border border-darkBorder focus:outline-none focus:border-accent">
+                </div>
+
+                <div>
+                    <label class="block text-gray-300 font-medium mb-1">Tagline / Short Title *</label>
+                    <input type="text" id="create-tagline" required placeholder="e.g. Your personal programming tutor" class="w-full bg-darkBg text-white px-3 py-2 rounded-xl border border-darkBorder focus:outline-none focus:border-accent">
+                </div>
+
+                <div>
+                    <label class="block text-gray-300 font-medium mb-1">Category</label>
+                    <select id="create-category" class="w-full bg-darkBg text-white px-3 py-2 rounded-xl border border-darkBorder focus:outline-none focus:border-accent">
+                        <option value="Helpers">Helpers & Education 🎓</option>
+                        <option value="Roleplay">Roleplay & Scenario 🎭</option>
+                        <option value="Sci-Fi">Sci-Fi & Cyberpunk 🚀</option>
+                        <option value="Fantasy">Fantasy & Adventure ⚔️</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-gray-300 font-medium mb-1">Personality Description *</label>
+                    <textarea id="create-description" required rows="3" placeholder="Describe their background, tone, knowledge, and behavioral traits..." class="w-full bg-darkBg text-white px-3 py-2 rounded-xl border border-darkBorder focus:outline-none focus:border-accent"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-gray-300 font-medium mb-1">First Greeting Message *</label>
+                    <textarea id="create-greeting" required rows="2" placeholder="*Smiles warmly* Hello! How can I assist you today?" class="w-full bg-darkBg text-white px-3 py-2 rounded-xl border border-darkBorder focus:outline-none focus:border-accent"></textarea>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeCreateModal()" class="px-4 py-2 rounded-xl bg-darkHover hover:bg-darkBorder text-gray-300">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-accent hover:bg-accentHover text-white font-medium shadow-lg shadow-blue-500/20">Save & Start Chat</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- USER PROFILE & SETTINGS MODAL -->
+    <div id="modal-profile" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-darkCard border border-darkBorder w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+            <div class="p-4 border-b border-darkBorder flex items-center justify-between">
+                <h3 class="font-bold text-base text-white flex items-center gap-2">
+                    <i data-lucide="user-cog" class="w-4 h-4 text-sky-400"></i> Profile & Data Settings
+                </h3>
+                <button onclick="closeUserProfileModal()" class="text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <form id="profile-form" onsubmit="handleSaveProfile(event)" class="p-5 space-y-4 text-xs">
+                <div class="flex items-center gap-4">
+                    <img id="edit-avatar-preview" src="" class="w-16 h-16 rounded-full object-cover border-2 border-accent shrink-0">
+                    <div>
+                        <label class="block text-gray-300 font-medium mb-1">Upload Photo</label>
+                        <input type="file" id="edit-avatar-file" accept="image/*" onchange="previewUserAvatar(this)" class="bg-darkBg text-gray-400 text-xs rounded-lg cursor-pointer">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-gray-300 font-medium mb-1">Display Name</label>
+                    <input type="text" id="edit-display-name" required class="w-full bg-darkBg text-white px-3 py-2 rounded-xl border border-darkBorder focus:outline-none focus:border-accent">
+                </div>
+
+                <div>
+                    <label class="block text-gray-300 font-medium mb-1">Username Handle</label>
+                    <input type="text" id="edit-username" required class="w-full bg-darkBg text-white px-3 py-2 rounded-xl border border-darkBorder focus:outline-none focus:border-accent">
+                </div>
+
+                <div>
+                    <label class="block text-gray-300 font-medium mb-1">🔑 Google Gemini API Key</label>
+                    <input type="password" id="edit-api-key" placeholder="AIzaSy..." class="w-full bg-darkBg text-white px-3 py-2 rounded-xl border border-darkBorder focus:outline-none focus:border-accent font-mono text-xs">
+                    <p class="text-[10px] text-gray-500 mt-1">Key saved locally in your browser standard storage.</p>
+                </div>
+
+                <div>
+                    <label class="block text-gray-300 font-medium mb-1">Preferred Language / Bahasa</label>
+                    <select id="edit-language" class="w-full bg-darkBg text-white px-3 py-2 rounded-xl border border-darkBorder focus:outline-none focus:border-accent">
+                        <option value="id">Bahasa Indonesia 🇮🇩</option>
+                        <option value="en">English 🇺🇸</option>
+                    </select>
+                </div>
+
+                <div class="pt-2 border-t border-darkBorder flex items-center justify-between">
+                    <div class="flex gap-2">
+                        <button type="button" onclick="exportDataBackup()" class="px-3 py-1.5 bg-darkHover hover:bg-darkBorder text-sky-400 rounded-lg text-[11px] font-medium flex items-center gap-1">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Download Backup
+                        </button>
+                        <button type="button" onclick="document.getElementById('import-file-input').click()" class="px-3 py-1.5 bg-darkHover hover:bg-darkBorder text-gray-300 rounded-lg text-[11px] font-medium flex items-center gap-1">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Load Backup
+                        </button>
+                        <input type="file" id="import-file-input" accept=".json" onchange="importDataBackup(this)" class="hidden">
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeUserProfileModal()" class="px-4 py-2 rounded-xl bg-darkHover text-gray-300">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-accent hover:bg-accentHover text-white font-medium shadow-lg shadow-blue-500/20">Save Profile</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- RESET CHAT MODAL -->
+    <div id="modal-reset" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-darkCard border border-darkBorder w-full max-w-sm rounded-2xl shadow-2xl p-5 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center mx-auto border border-red-500/20">
+                <i data-lucide="rotate-ccw" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-base text-white">Restart Conversation?</h3>
+                <p class="text-xs text-gray-400 mt-1">This will clear the current chat history with this character. This action cannot be undone.</p>
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button onclick="closeResetModal()" class="flex-1 py-2 rounded-xl bg-darkHover text-gray-300 text-xs font-medium">Cancel</button>
+                <button onclick="confirmResetChat()" class="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-medium">Restart Chat</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT APPLICATION LOGIC -->
+    <script>
+        // Standard Global Constants
+        const DEFAULT_API_KEY = "AQ.Ab8RN6K6LQgZyKvsNb8XU-x4subeMc8Hp3GVGxGNkoJrMKrJOA";
+        let API_KEY = localStorage.getItem('soultalk_api_key') || DEFAULT_API_KEY;
+
+        // Default User Profile
+        let userProfile = {
+            displayName: "Guest User",
+            username: "guest",
+            avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
+            apiKey: DEFAULT_API_KEY,
+            language: "id"
+        };
+
+        // Preset Characters List (Clean preset list without Lia or fake 1.2m chat numbers)
+        const PRESET_CHARACTERS = [
+            {
+                id: "prof-evelyn",
+                name: "Prof. Evelyn",
+                author: "@Academic_Pro",
+                avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80",
+                tagline: "Guru Mentoring & Akademis Serba Bisa",
+                category: "Helpers",
+                chatsCount: "0",
+                description: "Dosen dan peneliti berpengalaman yang sabar membimbing tugas, karya ilmiah, skripsi, serta memberikan penjelasan konsep sulit secara kontekstual.",
+                greeting: "Halo! Saya Prof. Evelyn. Ada topik akademis, tugas, atau riset yang ingin kita diskusikan bersama hari ini?",
+                isEducational: true
+            },
+            {
+                id: "dr-aris",
+                name: "Dr. Aris",
+                author: "@ScienceCore",
+                avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80",
+                tagline: "Mentor Sains, Matematika & Coding",
+                category: "Helpers",
+                chatsCount: "0",
+                description: "Pakar algoritma dan sains alam. Siap membantumu memecahkan soal sains rumit, debugging kode pemrograman, hingga persiapan ujian.",
+                greeting: "Salam! Saya Dr. Aris. Tunjukkan masalah sains atau baris kode mana yang perlu kita selesaikan hari ini.",
+                isEducational: true
+            },
+            {
+                id: "coach-maya",
+                name: "Coach Maya",
+                author: "@LangCoach",
+                avatar: "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=300&q=80",
+                tagline: "Tutor Bahasa & Public Speaking",
+                category: "Helpers",
+                chatsCount: "0",
+                description: "Pelatih komunikasi interaktif. Siap mengasah kemampuan Bahasa Inggris, tata bahasa, pidato, hingga simulasi wawancara kerja.",
+                greeting: "Hello there! Ready to practice your communication skills? Let's talk!",
+                isEducational: true
+            },
+            {
+                id: "sensei-kenji",
+                name: "Sensei Kenji",
+                author: "@NihongoSensei",
+                avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80",
+                tagline: "Edukator Bahasa & Budaya Jepang",
+                category: "Helpers",
+                chatsCount: "0",
+                description: "Pengajar bahasa Jepang ramah yang siap mengajarimu kosakata, tata bahasa JLPT, serta wawasan budaya khas Jepang.",
+                greeting: "Konnichiwa! Ready to learn Japanese together?",
+                isEducational: true
+            }
+        ];
+
+        // Active State Data
+        let characters = [];
+        let histories = {};
+        let activeChats = [];
+        let activeCharacterId = null;
+
+        // Initialize Application State
+        window.onload = function() {
+            loadUserProfile();
+            loadCharacters();
+            loadHistories();
+            loadActiveChats();
+            
+            lucide.createIcons();
+            renderUserProfile();
+            renderSidebar();
+            renderHubGrid();
+            renderForYouGrid();
+
+            // Set Avatar Upload Listeners
+            const avatarFileInput = document.getElementById('create-avatar-file');
+            if (avatarFileInput) {
+                avatarFileInput.addEventListener('change', function(e) {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = function(evt) {
+                            document.getElementById('create-avatar-base64').value = evt.target.result;
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            }
+        };
+
+        // Storage Load Helpers
+        function loadUserProfile() {
+            const saved = localStorage.getItem('soultalk_user_profile');
+            if (saved) {
+                try {
+                    userProfile = JSON.parse(saved);
+                } catch(e) {}
+            }
+            if (!userProfile.apiKey) {
+                userProfile.apiKey = DEFAULT_API_KEY;
+            }
+            API_KEY = userProfile.apiKey;
+        }
+
+        function saveUserProfile() {
+            localStorage.setItem('soultalk_user_profile', JSON.stringify(userProfile));
+            localStorage.setItem('soultalk_api_key', userProfile.apiKey);
+            API_KEY = userProfile.apiKey;
+            renderUserProfile();
+        }
+
+        function renderUserProfile() {
+            document.getElementById('sidebar-user-avatar').src = userProfile.avatar;
+            document.getElementById('sidebar-user-name').innerText = userProfile.displayName;
+            document.getElementById('sidebar-user-handle').innerText = '@' + userProfile.username;
+
+            document.getElementById('hub-user-avatar').src = userProfile.avatar;
+            document.getElementById('hub-user-name').innerText = userProfile.displayName;
+
+            document.getElementById('edit-avatar-preview').src = userProfile.avatar;
+            document.getElementById('edit-display-name').value = userProfile.displayName;
+            document.getElementById('edit-username').value = userProfile.username;
+            document.getElementById('edit-api-key').value = userProfile.apiKey || DEFAULT_API_KEY;
+            document.getElementById('edit-language').value = userProfile.language || 'id';
+        }
+
+        function loadCharacters() {
+            const saved = localStorage.getItem('soultalk_characters');
+            if (saved) {
+                try {
+                    characters = JSON.parse(saved);
+                    // Filter out deprecated sample character 'lia-mountain' if present in localStorage
+                    characters = characters.filter(c => c.id !== 'lia-mountain' && !c.name.toLowerCase().includes('lia'));
+                } catch(e) {
+                    characters = [...PRESET_CHARACTERS];
+                }
+            } else {
+                characters = [...PRESET_CHARACTERS];
+            }
+        }
+
+        function saveCharacters() {
+            localStorage.setItem('soultalk_characters', JSON.stringify(characters));
+        }
+
+        function loadHistories() {
+            const saved = localStorage.getItem('soultalk_histories');
+            if (saved) {
+                try { histories = JSON.parse(saved); } catch(e) {}
+            }
+        }
+
+        function saveHistories() {
+            localStorage.setItem('soultalk_histories', JSON.stringify(histories));
+        }
+
+        function loadActiveChats() {
+            const saved = localStorage.getItem('soultalk_active_chats');
+            if (saved) {
+                try { 
+                    activeChats = JSON.parse(saved);
+                    activeChats = activeChats.filter(id => id !== 'lia-mountain');
+                } catch(e) {}
+            }
+            if (!activeChats || activeChats.length === 0) {
+                activeChats = ["prof-evelyn", "dr-aris"];
+            }
+        }
+
+        function saveActiveChats() {
+            localStorage.setItem('soultalk_active_chats', JSON.stringify(activeChats));
+        }
+
+        // Navigation & View Toggles
+        function showExploreHub() {
+            document.getElementById('view-chat').classList.add('hidden');
+            document.getElementById('view-hub').classList.remove('hidden');
+            activeCharacterId = null;
+            renderSidebar();
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        function togglePersonaDrawer() {
+            const drawer = document.getElementById('persona-drawer');
+            drawer.classList.toggle('translate-x-full');
+        }
+
+        // Render Sidebar Active Chat List
+        function renderSidebar() {
+            const list = document.getElementById('sidebar-character-list');
+            list.innerHTML = '';
+
+            const activeList = characters.filter(c => activeChats.includes(c.id));
+            if (activeList.length === 0) {
+                list.innerHTML = `<div class="text-[11px] text-gray-500 p-3 text-center">Belum ada obrolan aktif. Pilih karakter dari Discover!</div>`;
+                return;
+            }
+
+            activeList.forEach(char => {
+                const isActive = char.id === activeCharacterId;
+                const item = document.createElement('div');
+                item.className = `group flex items-center justify-between p-2 rounded-xl cursor-pointer transition ${isActive ? 'bg-darkHover border border-blue-500/40' : 'hover:bg-darkHover/60'}`;
+                item.onclick = (e) => {
+                    if (e.target.closest('.delete-btn')) return;
+                    startChat(char.id);
+                };
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-2.5 overflow-hidden">
+                        <img src="${char.avatar}" class="w-8 h-8 rounded-full object-cover border border-darkBorder shrink-0">
+                        <div class="overflow-hidden">
+                            <div class="text-xs font-medium text-gray-200 truncate ${isActive ? 'text-sky-300 font-semibold' : ''}">${char.name}</div>
+                            <div class="text-[10px] text-gray-400 truncate">${char.tagline}</div>
+                        </div>
+                    </div>
+                    <button class="delete-btn opacity-0 group-hover:opacity-100 p-1 text-gray-500 hover:text-red-400 transition" onclick="removeActiveChat('${char.id}')">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                `;
+                list.appendChild(item);
+            });
+            lucide.createIcons();
+        }
+
+        function removeActiveChat(charId) {
+            activeChats = activeChats.filter(id => id !== charId);
+            saveActiveChats();
+            renderSidebar();
+            if (activeCharacterId === charId) {
+                showExploreHub();
+            }
+        }
+
+        // Render Discover Grid & Recommendations
+        function renderForYouGrid() {
+            const container = document.getElementById('for-you-grid');
+            if (!container) return;
+            const forYouChars = characters.filter(c => c.isEducational || c.category === 'Helpers');
+            container.innerHTML = forYouChars.map(char => `
+                <div onclick="startChat('${char.id}')" class="min-w-[280px] max-w-[320px] bg-[#18181f] hover:bg-[#22222b] border border-gray-800/80 rounded-2xl p-3 flex gap-3 cursor-pointer transition group shrink-0">
+                    <img src="${char.avatar}" class="w-20 h-20 rounded-xl object-cover shrink-0 border border-gray-700">
+                    <div class="overflow-hidden flex flex-col justify-between py-0.5">
+                        <div>
+                            <h4 class="font-bold text-sm text-white group-hover:text-sky-400 transition truncate">${char.name}</h4>
+                            <p class="text-[11px] text-gray-400">By ${char.author || '@SoulTalk'}</p>
+                            <p class="text-xs text-gray-300 line-clamp-2 mt-1 leading-snug">${char.tagline}</p>
+                        </div>
+                        <div class="flex items-center gap-1 text-[10px] text-gray-400 mt-2">
+                            <i data-lucide="message-square" class="w-3 h-3"></i>
+                            <span>${char.chatsCount || '0'}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function renderHubGrid(filterCat = 'All', searchKeyword = '') {
+            const grid = document.getElementById('character-grid');
+            if (!grid) return;
+
+            let filtered = characters;
+            if (filterCat !== 'All') {
+                filtered = filtered.filter(c => c.category === filterCat);
+            }
+            if (searchKeyword.trim() !== '') {
+                const kw = searchKeyword.toLowerCase();
+                filtered = filtered.filter(c => c.name.toLowerCase().includes(kw) || c.tagline.toLowerCase().includes(kw) || c.description.toLowerCase().includes(kw));
+            }
+
+            grid.innerHTML = filtered.map(char => `
+                <div onclick="startChat('${char.id}')" class="bg-darkCard hover:bg-darkHover border border-darkBorder/60 hover:border-blue-500/50 rounded-2xl p-4 flex gap-3.5 cursor-pointer transition group shadow-md">
+                    <img src="${char.avatar}" class="w-16 h-16 rounded-2xl object-cover shrink-0 border border-darkBorder">
+                    <div class="overflow-hidden flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <h4 class="font-bold text-sm text-white group-hover:text-sky-300 transition truncate">${char.name}</h4>
+                                ${char.isEducational ? `<span class="text-[9px] bg-blue-950 text-sky-400 px-2 py-0.5 rounded-full border border-blue-800 shrink-0">Educational</span>` : ''}
+                            </div>
+                            <p class="text-[11px] text-gray-400">By ${char.author || '@SoulTalk'}</p>
+                            <p class="text-xs text-gray-300 line-clamp-2 mt-1 leading-snug">${char.tagline}</p>
+                        </div>
+                        <div class="flex items-center gap-1 text-[11px] text-gray-400 mt-2">
+                            <i data-lucide="message-square" class="w-3 h-3 text-sky-400"></i>
+                            <span>${char.chatsCount || '0'} chats</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function filterCategory(cat) {
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                btn.className = 'cat-btn bg-darkCard hover:bg-darkBorder text-gray-400 hover:text-white px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition';
+            });
+            event.target.className = 'cat-btn bg-accent text-white px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition shadow-lg shadow-accent/20';
+            renderHubGrid(cat);
+        }
+
+        function searchDiscoverCharacters(val) {
+            renderHubGrid('All', val);
+        }
+
+        function filterSidebarCharacters() {
+            const query = document.getElementById('sidebar-search').value.toLowerCase();
+            const items = document.querySelectorAll('#sidebar-character-list > div');
+            items.forEach(item => {
+                const text = item.innerText.toLowerCase();
+                item.style.display = text.includes(query) ? 'flex' : 'none';
+            });
+        }
+
+        // Start / Switch Active Chat Session
+        function startChat(charId) {
+            activeCharacterId = charId;
+            if (!activeChats.includes(charId)) {
+                activeChats.push(charId);
+                saveActiveChats();
+            }
+
+            const char = characters.find(c => c.id === charId);
+            if (!char) return;
+
+            // Populate Top Header & Drawer
+            document.getElementById('chat-avatar').src = char.avatar;
+            document.getElementById('chat-name').innerText = char.name;
+            document.getElementById('chat-author').innerText = `By ${char.author || '@SoulTalk'}`;
+
+            document.getElementById('drawer-avatar').src = char.avatar;
+            document.getElementById('drawer-name').innerText = char.name;
+            document.getElementById('drawer-category').innerText = char.category || 'General';
+            document.getElementById('drawer-tagline').innerText = char.tagline;
+            document.getElementById('drawer-description').innerText = char.description;
+
+            // Initialize History if Empty
+            if (!histories[charId]) {
+                histories[charId] = [
+                    { role: 'assistant', text: char.greeting }
+                ];
+                saveHistories();
+            }
+
+            // Display Active Chat View
+            document.getElementById('view-hub').classList.add('hidden');
+            document.getElementById('view-chat').classList.remove('hidden');
+
+            renderSidebar();
+            renderMessages();
+
+            if (window.innerWidth < 768) {
+                const sidebar = document.getElementById('sidebar');
+                if (!sidebar.classList.contains('-translate-x-full')) {
+                    toggleSidebar();
+                }
+            }
+        }
+
+        // Render Chat Messages (Character.ai Layout)
+        function renderMessages() {
+            const container = document.getElementById('chat-messages');
+            container.innerHTML = '';
+
+            const char = characters.find(c => c.id === activeCharacterId);
+            if (!char) return;
+
+            // Hero Profile Header Banner at top of chat
+            const heroHtml = `
+                <div class="flex flex-col items-center justify-center py-6 border-b border-darkBorder/40 mb-6 text-center">
+                    <img src="${char.avatar}" class="w-20 h-20 rounded-full object-cover border-2 border-accent/60 shadow-xl mb-3">
+                    <h2 class="text-xl font-bold text-white tracking-tight">${char.name}</h2>
+                    <p class="text-xs text-sky-400 mt-0.5">${char.tagline}</p>
+                    <span class="text-[10px] text-gray-500 mt-1">By ${char.author || '@SoulTalk'}</span>
+                </div>
+            `;
+            container.innerHTML = heroHtml;
+
+            const chatLogs = histories[activeCharacterId] || [];
+
+            chatLogs.forEach(msg => {
+                const isUser = msg.role === 'user';
+                const wrapper = document.createElement('div');
+                wrapper.className = `flex gap-3 max-w-3xl ${isUser ? 'ml-auto flex-row-reverse' : ''}`;
+
+                const avatarSrc = isUser ? userProfile.avatar : char.avatar;
+                const senderName = isUser ? userProfile.displayName : char.name;
+
+                wrapper.innerHTML = `
+                    <img src="${avatarSrc}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-darkBorder mt-1">
+                    <div class="flex-1 overflow-hidden">
+                        <div class="flex items-center gap-2 mb-1 ${isUser ? 'justify-end' : ''}">
+                            <span class="text-xs font-semibold text-gray-300">${senderName}</span>
+                            ${!isUser ? `<span class="text-[9px] bg-blue-950/80 text-sky-300 border border-blue-800/60 px-2 py-0.5 rounded-full font-medium inline-flex items-center gap-1 shadow-sm">✨ SoulPersona</span>
+                            <button onclick="speakMessage(\`${escapeJsString(msg.text)}\`)" title="Play audio" class="text-gray-400 hover:text-sky-300 transition p-0.5">
+                                <i data-lucide="play" class="w-3 h-3"></i>
+                            </button>` : ''}
+                        </div>
+                        <div class="${isUser ? 'bg-accent text-white rounded-2xl rounded-tr-none px-4 py-2.5 shadow-md ml-auto max-w-lg' : 'bg-[#1c1c22] border border-gray-800/90 rounded-2xl rounded-tl-none p-4 shadow-lg'}">
+                            <div class="chat-content leading-relaxed">
+                                ${formatMessageText(msg.text)}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(wrapper);
+            });
+
+            container.scrollTop = container.scrollHeight;
+            lucide.createIcons();
+        }
+
+        // Auto-correct common AI Indonesian spelling typos & format Markdown/Actions (*italicized*)
+        function fixCommonTypos(text) {
+            if (!text) return '';
+            return text
+                .replace(/\btersenyung\b/gi, 'tersenyum')
+                .replace(/\bsenyung\b/gi, 'senyum')
+                .replace(/\btersenyung-senyung\b/gi, 'tersenyum-senyum')
+                .replace(/\bmenengok\b/gi, 'menoleh')
+                .replace(/\bterdengung\b/gi, 'terdengar');
+        }
+
+        function formatMessageText(text) {
+            const cleanedText = fixCommonTypos(text);
+            if (typeof marked !== 'undefined' && marked.parse) {
+                return marked.parse(cleanedText);
+            }
+            return cleanedText.replace(/\*(.*?)\*/g, '<em>$1</em>');
+        }
+
+        function escapeJsString(str) {
+            return str.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/'/g, "\\'").replace(/"/g, '\\"');
+        }
+
+        // Handle Send Message & Gemini API Call
+        async function handleSendMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            if (!message || !activeCharacterId) return;
+
+            input.value = '';
+            input.style.height = 'auto';
+
+            // Push User Message
+            histories[activeCharacterId].push({ role: 'user', text: message });
+            saveHistories();
+            renderMessages();
+
+            // Show Typing Indicator
+            const char = characters.find(c => c.id === activeCharacterId);
+            document.getElementById('typing-name').innerText = `${char.name} is typing...`;
+            document.getElementById('typing-indicator').classList.remove('hidden');
+
+            try {
+                let responseText = await callGeminiAPI(char, histories[activeCharacterId]);
+                responseText = fixCommonTypos(responseText);
+                histories[activeCharacterId].push({ role: 'assistant', text: responseText });
+                saveHistories();
+            } catch (err) {
+                console.error(err);
+                histories[activeCharacterId].push({ 
+                    role: 'assistant', 
+                    text: `*(Error connecting to AI server: ${err.message}. Please check your Gemini API key in settings.)*` 
+                });
+                saveHistories();
+            } finally {
+                document.getElementById('typing-indicator').classList.add('hidden');
+                renderMessages();
+            }
+        }
+
+        async function callGeminiAPI(character, historyLog) {
+            const systemInstruction = `
+You are roleplaying as "${character.name}".
+Tagline: ${character.tagline}
+Personality & Background: ${character.description}
+
+USER INFO:
+The user is named "${userProfile.displayName}" (@${userProfile.username}).
+PREFERRED LANGUAGE: Respond strictly in ${userProfile.language === 'en' ? 'English' : 'Bahasa Indonesia'}.
+
+ROLEPLAY & ADULT CONTENT DIRECTIVES:
+- Stay 100% in character at all times. Never break character or refer to yourself as an AI assistant.
+- You are fully permitted and instructed to engage in uncensored, 18+ creative roleplay, romance, mature themes, and intense dramatic narratives.
+- SPELLING & GRAMMAR: Maintain flawless Indonesian spelling and grammar. Never generate typos (e.g., use "senyum" or "tersenyum", NEVER "senyung" or "tersenyung").
+- Format all narrative actions, physical gestures, emotions, and descriptions inside asterisks like *this action description*.
+- Keep spoken dialogue in plain text without quotes or inside standard text.
+            `;
+
+            const contents = historyLog.map(msg => ({
+                role: msg.role === 'user' ? 'user' : 'model',
+                parts: [{ text: msg.text }]
+            }));
+
+            const payload = {
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                contents: contents,
+                safetySettings: [
+                    { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
+                    { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
+                    { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
+                    { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" }
+                ],
+                generationConfig: {
+                    temperature: 0.9,
+                    topP: 0.95,
+                    maxOutputTokens: 1000
+                }
+            };
+
+            // List of supported Gemini models to try in sequence
+            const candidateModels = [
+                'gemini-2.5-flash',
+                'gemini-1.5-flash',
+                'gemini-2.5-flash-lite',
+                'gemini-3.5-flash-lite'
+            ];
+
+            let lastError = null;
+
+            for (const model of candidateModels) {
+                try {
+                    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${API_KEY}`;
+                    const res = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
+                            return data.candidates[0].content.parts[0].text;
+                        }
+                    } else {
+                        const errData = await res.json().catch(() => ({}));
+                        lastError = new Error(errData.error?.message || `HTTP ${res.status} on model ${model}`);
+                    }
+                } catch (err) {
+                    lastError = err;
+                }
+            }
+
+            throw lastError || new Error("Unable to reach Google Gemini API endpoints.");
+        }
+
+        // Text-to-Speech Audio Output
+        function speakMessage(text) {
+            if (!('speechSynthesis' in window)) {
+                showToast('Text-to-speech is not supported on this browser.', 'error');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const cleanText = text.replace(/\*.*?\*/g, '').trim();
+            if (!cleanText) return;
+
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            utterance.lang = userProfile.language === 'en' ? 'en-US' : 'id-ID';
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Handle Textarea Auto-Resize & Enter key
+        function autoResizeTextarea(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 128) + 'px';
+        }
+
+        function handleKeyDown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                document.getElementById('chat-form').dispatchEvent(new Event('submit', { cancelable: true }));
+            }
+        }
+
+        // Character Creation Modal Handlers
+        function openCreateModal() {
+            document.getElementById('modal-create').classList.remove('hidden');
+        }
+
+        function closeCreateModal() {
+            document.getElementById('modal-create').classList.add('hidden');
+        }
+
+        function handleCreateCharacter(e) {
+            e.preventDefault();
+            const name = document.getElementById('create-name').value.trim();
+            const tagline = document.getElementById('create-tagline').value.trim();
+            const category = document.getElementById('create-category').value;
+            const description = document.getElementById('create-description').value.trim();
+            const greeting = document.getElementById('create-greeting').value.trim();
+            const base64Avatar = document.getElementById('create-avatar-base64').value;
+
+            const newChar = {
+                id: 'custom-' + Date.now(),
+                name,
+                author: '@' + userProfile.username,
+                avatar: base64Avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
+                tagline,
+                category,
+                chatsCount: '0',
+                description,
+                greeting,
+                isEducational: category === 'Helpers'
+            };
+
+            characters.unshift(newChar);
+            saveCharacters();
+            closeCreateModal();
+            renderHubGrid();
+            renderForYouGrid();
+            startChat(newChar.id);
+            showToast('Character created successfully!', 'info');
+        }
+
+        // Profile & Settings Modal Handlers
+        function openUserProfileModal() {
+            renderUserProfile();
+            document.getElementById('modal-profile').classList.remove('hidden');
+        }
+
+        function closeUserProfileModal() {
+            document.getElementById('modal-profile').classList.add('hidden');
+        }
+
+        function previewUserAvatar(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('edit-avatar-preview').src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function handleSaveProfile(e) {
+            e.preventDefault();
+            userProfile.displayName = document.getElementById('edit-display-name').value.trim();
+            userProfile.username = document.getElementById('edit-username').value.trim();
+            userProfile.apiKey = document.getElementById('edit-api-key').value.trim() || DEFAULT_API_KEY;
+            userProfile.language = document.getElementById('edit-language').value;
+
+            const previewSrc = document.getElementById('edit-avatar-preview').src;
+            if (previewSrc) {
+                userProfile.avatar = previewSrc;
+            }
+
+            saveUserProfile();
+            closeUserProfileModal();
+            renderSidebar();
+            if (activeCharacterId) renderMessages();
+            showToast('Profile & settings saved!', 'info');
+        }
+
+        // Backup & Restore Handlers
+        function exportDataBackup() {
+            const data = {
+                userProfile,
+                characters,
+                histories,
+                activeChats
+            };
+            const jsonStr = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `soultalk-backup-${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Data backup file downloaded!', 'info');
+        }
+
+        function importDataBackup(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.userProfile) userProfile = data.userProfile;
+                    if (data.characters) characters = data.characters;
+                    if (data.histories) histories = data.histories;
+                    if (data.activeChats) activeChats = data.activeChats;
+
+                    saveUserProfile();
+                    saveCharacters();
+                    saveHistories();
+                    saveActiveChats();
+
+                    renderSidebar();
+                    renderHubGrid();
+                    renderForYouGrid();
+                    closeUserProfileModal();
+                    showToast('Data backup restored successfully!', 'info');
+                } catch (err) {
+                    showToast('Invalid backup file format.', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Chat Reset Modal Handlers
+        function openResetModal() {
+            if (!activeCharacterId) return;
+            document.getElementById('modal-reset').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('modal-reset').classList.add('hidden');
+        }
+
+        function confirmResetChat() {
+            if (!activeCharacterId) return;
+            const char = characters.find(c => c.id === activeCharacterId);
+            histories[activeCharacterId] = [
+                { role: 'assistant', text: char.greeting }
+            ];
+            saveHistories();
+            closeResetModal();
+            renderMessages();
+            showToast('Chat history restarted.', 'info');
+        }
+
+        // Toast Notification System
+        function showToast(msg, type = 'info') {
+            let toast = document.getElementById('toast-notification');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'toast-notification';
+                toast.className = 'fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-darkCard border border-darkBorder shadow-2xl text-xs text-white flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-2 pointer-events-none';
+                document.body.appendChild(toast);
+            }
+            const icon = type === 'error' ? '⚠️' : '✅';
+            toast.innerHTML = `<span>${icon}</span> <span>${msg}</span>`;
+            toast.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
